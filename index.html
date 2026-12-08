@@ -1,0 +1,232 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width,
+                   initial-scale=1.0,
+                   viewport-fit=cover">
+
+    <title>ROBO - Activate Your Companion</title>
+
+    <link rel="stylesheet" href="./style.css">
+
+    <!-- Three.js Import Map -->
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+
+</head>
+
+<body>
+
+    <!-- LAYER 1: LIVE CAMERA -->
+
+    <video
+        id="camera-feed"
+        autoplay
+        playsinline
+        muted>
+    </video>
+
+
+    <!-- LAYER 2: THREE.JS SCENE -->
+
+    <div id="ar-container"></div>
+
+
+    <!-- LAYER 3: HEADER -->
+
+    <header id="hud">
+
+        <div class="system-label">
+            R-01 / COMPANION SYSTEM
+        </div>
+
+        <h1>ROBO</h1>
+
+        <div class="tagline">
+            Wake up. Interact. Power up.
+        </div>
+
+        <div id="tracking-status">
+            SYSTEM STANDBY
+        </div>
+
+    </header>
+
+
+    <!-- START AR SCREEN -->
+
+    <section id="start-screen">
+
+        <div class="start-card">
+
+            <div class="system-label">
+                R-01 / ACCESS TERMINAL
+            </div>
+
+            <h2>ROBO</h2>
+
+            <p>Activate Your Companion</p>
+
+            <p class="start-description">
+                Enable your camera to discover
+                your robotic companion.
+            </p>
+
+            <button
+                id="btn-start-ar"
+                type="button">
+                START AR
+            </button>
+
+            <p id="loading-message"
+               aria-live="polite">
+                Camera permission required
+            </p>
+
+        <p style="font-size:10px; margin:8px 0 0; color:#A5F3FC; line-height:1.4;">Robot: <a style="color:inherit" href="https://sketchfab.com/3d-models/futuristic-flying-animated-robot-low-poly-c5b92c281dc444448e64c0607719c7a2" target="_blank" rel="noopener noreferrer">Shayan (@mshayan02)</a> / <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>GLB compatibility correction applied.</p>
+        </div>
+
+    </section>
+
+
+    <!-- INTERACTION PANEL -->
+
+    <section
+        id="interaction-panel"
+        class="hidden">
+
+        <!-- SYSTEM STATUS -->
+
+        <div id="system-status-panel">
+
+            <img
+                id="system-status-image"
+                src="./assets/ui/UI_Status_Standby.png"
+                alt="System Standby">
+
+        </div>
+
+
+        <!-- ENERGY LEVEL -->
+
+        <div id="energy-panel">
+
+            <div class="energy-header">
+
+                <span>ENERGY LEVEL</span>
+
+                <span id="energy-value">
+                    15%
+                </span>
+
+            </div>
+
+            <div id="energy-track">
+
+                <div id="energy-fill"></div>
+
+            </div>
+
+        </div>
+
+
+        <!-- INTERACTION BUTTONS -->
+
+        <div id="interaction-buttons">
+
+            <button
+                id="btn-activate"
+                class="ar-button"
+                type="button"
+                aria-label="Activate ROBO">
+
+                <img
+                    src="./assets/ui/UI_Activate.png"
+                    alt="Activate">
+
+            </button>
+
+
+            <button
+                id="btn-special"
+                class="ar-button hidden"
+                type="button"
+                aria-label="Special Move">
+
+                <img
+                    src="./assets/ui/UI_SpecialMove.png"
+                    alt="Special Move">
+
+            </button>
+
+
+            <button
+                id="btn-power"
+                class="ar-button hidden"
+                type="button"
+                aria-label="Power Up">
+
+                <img
+                    src="./assets/ui/UI_PowerUp.png"
+                    alt="Power Up">
+
+            </button>
+
+
+            <button
+                id="btn-reset"
+                class="ar-button hidden"
+                type="button"
+                aria-label="Reset ROBO">
+
+                <img
+                    src="./assets/ui/UI_Reset.png"
+                    alt="Reset">
+
+            </button>
+
+        </div>
+
+
+        <!-- INTERACTION MESSAGE -->
+
+        <div
+            id="interaction-message"
+            aria-live="polite">
+
+            Awaiting activation...
+
+        </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <footer id="footer">
+
+        ROBO / MARKERLESS AR SYSTEM
+
+    </footer>
+
+
+    <!-- MAIN JAVASCRIPT -->
+    
+<script type="module" src="./app.js"></script>
+<!-- Robot model attribution: Shayan (@mshayan02), CC BY 4.0; GLB compatibility correction applied. See README.md for source and license links. -->
+</body>
+
+</html>

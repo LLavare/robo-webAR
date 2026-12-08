@@ -1,0 +1,613 @@
+
+/* ========================================
+   ROBO MARKERLESS WEB AR
+   STEP M2.2 - CSS & MOBILE LAYOUT
+======================================== */
+
+
+/* 01 - DESIGN SYSTEM */
+
+:root {
+    --navy: #081525;
+    --steel: #173B54;
+    --cyan: #00D9FF;
+    --ice: #A5F3FC;
+    --white: #F1F5F9;
+    --muted: #94A3B8;
+    --error: #FF7070;
+}
+
+
+/* 02 - GLOBAL RESET */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    background: var(--navy);
+    color: var(--white);
+
+    font-family: Arial, Helvetica, sans-serif;
+
+    overscroll-behavior: none;
+}
+
+body {
+    position: relative;
+    height: 100dvh;
+}
+
+.hidden {
+    display: none !important;
+}
+
+
+/* 03 - LIVE CAMERA LAYER */
+
+#camera-feed {
+    position: fixed;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+
+    z-index: 0;
+
+    pointer-events: none;
+}
+
+
+/* 04 - THREE.JS LAYER */
+
+#ar-container {
+    position: fixed;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+
+    z-index: 10;
+
+    overflow: hidden;
+}
+
+#ar-container canvas {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    touch-action: none;
+}
+
+
+/* 05 - HEADER */
+
+#hud {
+    position: fixed;
+
+    top: max(16px, env(safe-area-inset-top));
+    left: 16px;
+    right: 16px;
+
+    z-index: 100;
+
+    padding: 16px 20px;
+
+    background: rgba(8, 21, 37, 0.92);
+
+    border: 1px solid var(--cyan);
+    border-left: 4px solid var(--cyan);
+    border-radius: 8px;
+
+    pointer-events: none;
+}
+
+.system-label {
+    color: var(--ice);
+
+    font-size: 10px;
+    letter-spacing: 3px;
+}
+
+#hud h1 {
+    margin: 5px 0;
+
+    font-size: 38px;
+    letter-spacing: 5px;
+}
+
+.tagline {
+    color: var(--ice);
+    font-size: 12px;
+}
+
+#tracking-status {
+    margin-top: 12px;
+
+    color: var(--cyan);
+
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.status-error {
+    color: var(--error) !important;
+}
+
+
+/* 06 - START SCREEN */
+
+#start-screen {
+    position: fixed;
+    inset: 0;
+
+    z-index: 80;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 150px 24px 60px;
+
+    overflow-y: auto;
+
+    background:
+        radial-gradient(
+            ellipse at center,
+            #173B54 0%,
+            #081525 75%
+        );
+}
+
+.start-card {
+    width: 100%;
+    max-width: 380px;
+
+    padding: 28px 24px;
+
+    text-align: center;
+
+    background: rgba(8, 21, 37, 0.92);
+
+    border: 1px solid var(--cyan);
+    border-radius: 16px;
+
+    box-shadow:
+        0 0 30px rgba(0, 217, 255, 0.12);
+}
+
+.start-card h2 {
+    margin: 20px 0 8px;
+
+    font-size: 42px;
+    letter-spacing: 6px;
+}
+
+.start-card p {
+    color: var(--ice);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.start-card .start-description {
+    margin: 18px 0 24px;
+
+    color: var(--muted);
+    font-size: 13px;
+}
+
+
+/* 07 - START AR BUTTON */
+
+#btn-start-ar {
+    width: 100%;
+    min-height: 50px;
+
+    padding: 14px 20px;
+
+    background: var(--cyan);
+    color: var(--navy);
+
+    border: none;
+    border-radius: 6px;
+
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 2px;
+
+    cursor: pointer;
+
+    touch-action: manipulation;
+
+    -webkit-tap-highlight-color: transparent;
+
+    transition:
+        transform 0.15s ease,
+        filter 0.15s ease;
+}
+
+#btn-start-ar:active {
+    transform: scale(0.97);
+}
+
+#btn-start-ar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#loading-message {
+    margin: 16px 0 0;
+
+    color: var(--muted);
+    font-size: 11px;
+}
+
+
+/* 08 - INTERACTION PANEL */
+
+#interaction-panel {
+    position: fixed;
+
+    left: 50%;
+
+    bottom: calc(
+        36px + env(safe-area-inset-bottom, 0px)
+    );
+
+    transform: translateX(-50%);
+
+    width: calc(100% - 24px);
+    max-width: 380px;
+
+    max-height: 45vh;
+    max-height: 45dvh;
+
+    overflow-y: auto;
+
+    z-index: 110;
+
+    padding: 12px;
+
+    background: rgba(8, 21, 37, 0.92);
+
+    border: 1px solid var(--steel);
+    border-radius: 12px;
+
+    box-shadow:
+        0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+
+/* 09 - SYSTEM STATUS */
+
+#system-status-panel {
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+#system-status-image {
+    display: block;
+
+    width: 100%;
+    max-height: 65px;
+
+    object-fit: contain;
+
+    margin: 0 auto;
+}
+
+
+/* 10 - ENERGY LEVEL */
+
+#energy-panel {
+    margin-bottom: 12px;
+}
+
+.energy-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 6px;
+
+    color: var(--ice);
+
+    font-size: 10px;
+    letter-spacing: 1.5px;
+}
+
+#energy-value {
+    color: var(--cyan);
+    font-weight: bold;
+}
+
+#energy-track {
+    position: relative;
+
+    width: 100%;
+    height: 9px;
+
+    overflow: hidden;
+
+    background: var(--steel);
+    border-radius: 3px;
+}
+
+#energy-fill {
+    width: 15%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        #0088CC,
+        #00D9FF,
+        #A5F3FC
+    );
+
+    box-shadow:
+        0 0 8px rgba(0, 217, 255, 0.6);
+
+    transition: width 0.35s ease;
+}
+
+#energy-track::after {
+    content: "";
+
+    position: absolute;
+    inset: 0;
+
+    background: repeating-linear-gradient(
+        to right,
+        transparent 0%,
+        transparent 4.4%,
+        #081525 4.4%,
+        #081525 5%
+    );
+
+    pointer-events: none;
+}
+
+
+/* 11 - INTERACTION BUTTONS */
+
+#interaction-buttons {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 8px;
+}
+
+.ar-button {
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+
+    margin: 0;
+    padding: 0;
+
+    border: none;
+    border-radius: 6px;
+
+    background: transparent;
+
+    cursor: pointer;
+
+    touch-action: manipulation;
+
+    -webkit-tap-highlight-color: transparent;
+
+    transition:
+        transform 0.15s ease,
+        filter 0.15s ease,
+        opacity 0.15s ease;
+}
+
+.ar-button img {
+    display: block;
+
+    width: 100%;
+    height: auto;
+
+    object-fit: contain;
+
+    pointer-events: none;
+
+    user-select: none;
+
+    -webkit-user-drag: none;
+}
+
+#btn-activate {
+    grid-column: 1 / -1;
+
+    max-width: 260px;
+
+    justify-self: center;
+}
+
+#btn-reset {
+    grid-column: 1 / -1;
+
+    max-width: 180px;
+
+    justify-self: center;
+}
+
+.ar-button:active:not(:disabled) {
+    transform: scale(0.96);
+    filter: brightness(1.3);
+}
+
+.ar-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+button:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) {
+
+    .ar-button:hover:not(:disabled),
+    #btn-start-ar:hover:not(:disabled) {
+        filter: brightness(1.2);
+    }
+
+}
+
+
+/* 12 - INTERACTION MESSAGE */
+
+#interaction-message {
+    margin-top: 10px;
+
+    min-height: 14px;
+
+    color: var(--ice);
+
+    font-size: 11px;
+    line-height: 1.4;
+
+    text-align: center;
+    letter-spacing: 0.5px;
+}
+
+
+/* 13 - FOOTER */
+
+#footer {
+    position: fixed;
+
+    bottom: max(
+        12px,
+        env(safe-area-inset-bottom)
+    );
+
+    left: 12px;
+    right: 12px;
+
+    z-index: 100;
+
+    color: var(--white);
+
+    font-size: 10px;
+    letter-spacing: 2px;
+
+    text-align: center;
+
+    text-shadow:
+        0 1px 4px rgba(0, 0, 0, 0.8);
+
+    pointer-events: none;
+}
+
+
+/* 14 - MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+    #hud {
+        top: max(
+            10px,
+            env(safe-area-inset-top)
+        );
+
+        left: 10px;
+        right: 10px;
+
+        padding: 10px 14px;
+    }
+
+    #hud h1 {
+        font-size: 28px;
+        margin: 3px 0;
+    }
+
+    #tracking-status {
+        margin-top: 8px;
+        font-size: 10px;
+    }
+
+    .start-card {
+        max-width: 340px;
+        padding: 24px 20px;
+    }
+
+    .start-card h2 {
+        font-size: 36px;
+    }
+
+    #interaction-panel {
+        padding: 10px;
+        max-width: 340px;
+    }
+
+    #interaction-buttons {
+        gap: 6px;
+    }
+
+}
+
+
+/* 15 - SMALL HEIGHT SCREENS */
+
+@media (max-height: 500px) {
+
+    #start-screen {
+        align-items: flex-start;
+        padding-top: 135px;
+        padding-bottom: 45px;
+    }
+
+    .start-card {
+        padding: 16px;
+    }
+
+    .start-card h2 {
+        font-size: 28px;
+        margin: 10px 0;
+    }
+
+    #interaction-panel {
+        max-height: 42vh;
+        max-height: 42dvh;
+        max-width: 300px;
+
+        padding: 8px;
+    }
+
+    #system-status-image {
+        max-height: 42px;
+    }
+
+}
+
+
+/* 16 - ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ar-button,
+    #btn-start-ar,
+    #energy-fill {
+        transition: none;
+    }
+
+}
