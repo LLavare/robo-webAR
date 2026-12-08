@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { MindARThree } from "mindar";
+
 const arContainer = document.getElementById("ar-container");
 const startScreen = document.getElementById("start-screen");
 const startButton = document.getElementById("btn-start-ar");
@@ -19,7 +19,11 @@ async function startCamera() {
   loadingMessage.textContent="Loading ROBO and camera...";
   try {
     if (!window.isSecureContext) throw new Error("HTTPS required");
-    mindar = new MindARThree({container:arContainer,imageTargetSrc:"./assets/targets/ROBO_Target.mind",maxTrack:1,uiLoading:"no",uiScanning:"no",uiError:"no"});
+    const { MindARThree } = await import("mindar");
+    const targetURL = new URL("./assets/targets/ROBO_Target.mind", import.meta.url).href;
+    const response = await fetch(targetURL);
+    if (!response.ok || (await response.arrayBuffer()).byteLength < 1000) throw new Error("Tracking target unavailable: " + response.status);
+    mindar = new MindARThree({container:arContainer,imageTargetSrc:targetURL,warmupTolerance:2,missTolerance:8,maxTrack:1,uiLoading:"no",uiScanning:"no",uiError:"no"});
     ({scene,camera,renderer}=mindar);
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -27,15 +31,16 @@ async function startCamera() {
     const key=new THREE.DirectionalLight(0xffffff,1.2); key.position.set(2,4,3); scene.add(key);
     const fill=new THREE.DirectionalLight(0xa5f3fc,0.4); fill.position.set(-2,2,-2); scene.add(fill);
     anchor=mindar.addAnchor(0);
-    anchor.onTargetFound=()=>{state.targetVisible=true; if(state.interactionReady){interactionPanel.classList.remove("hidden");updateInteractionButtons();}setStatus("TARGET FOUND");};
-    anchor.onTargetLost=()=>{state.targetVisible=false;stopGreetingAnimation();stopSpecialMove();if(state.powerUpActive){stopPowerUpSystem();setRoboMode(ROBO_MODE.ONLINE);}setInteractionBusy(false);interactionPanel.classList.add("hidden");setStatus("TARGET LOST");};
+    anchor.onTargetFound=()=>{state.targetVisible=true; if(state.interactionReady){interactionPanel.classList.remove("hidden");updateInteractionButtons();}setInteractionMessage(state.mode === ROBO_MODE.STANDBY ? "Press ACTIVATE to begin." : "Companion ready!");setStatus("TARGET FOUND");};
+    anchor.onTargetLost=()=>{state.targetVisible=false;stopGreetingAnimation();stopSpecialMove();if(state.powerUpActive){stopPowerUpSystem();setRoboMode(ROBO_MODE.ONLINE);}setInteractionBusy(false);updateInteractionButtons();setInteractionMessage("Scan the ROBO Access Card again.");setStatus("TARGET LOST");};
     state.sceneReady=true;
     await loadRoboAssets();
     if(!state.assetsReady || !initRoboAnimations()) throw new Error("Model or animation loading failed");
     await mindar.start();
     state.cameraReady=true;
     if(!initInteractionSystem()) throw new Error("Interaction initialization failed");
-    interactionPanel.classList.toggle("hidden",!state.targetVisible);
+    interactionPanel.classList.remove("hidden");
+    if (!state.targetVisible) setInteractionMessage("Scan the full ROBO Access Card.");
     updateInteractionButtons();
     startScreen.classList.add("hidden");setStatus("SCAN ROBO ACCESS CARD");
     let last=performance.now();
@@ -859,41 +864,17 @@ function updateInteractionButtons() {
         state.mode === ROBO_MODE.ONLINE;
 
 
-    btnActivate.classList.toggle(
+    btnActivate.classList.remove("hidden");
 
-        "hidden",
+    btnSpecial.classList.remove("hidden");
 
-        !isStandby
+    btnPower.classList.remove("hidden");
 
-    );
-
-    btnSpecial.classList.toggle(
-
-        "hidden",
-
-        isStandby
-
-    );
-
-    btnPower.classList.toggle(
-
-        "hidden",
-
-        isStandby
-
-    );
-
-    btnReset.classList.toggle(
-
-        "hidden",
-
-        isStandby
-
-    );
+    btnReset.classList.remove("hidden");
 
 
     btnActivate.disabled =
-        state.isBusy || !state.cameraReady || !state.targetVisible;
+        state.isBusy || !isStandby || !state.cameraReady || !state.targetVisible;
 
     btnSpecial.disabled =
         state.isBusy ||
@@ -906,7 +887,7 @@ function updateInteractionButtons() {
         !state.cameraReady || !state.targetVisible;
 
     btnReset.disabled =
-        !state.cameraReady || !state.targetVisible;
+        isStandby || !state.cameraReady || !state.targetVisible;
 
 }
 

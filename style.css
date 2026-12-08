@@ -614,4 +614,7 @@ button:focus-visible {
 
 /* MindAR manages video and canvas sizing for tracking alignment. */
 #ar-container video { pointer-events:none; }
-#ar-container canvas { position:absolute; inset:0; touch-action:none; }
+#ar-container canvas { position:absolute; touch-action:none; z-index:1; }
+#ar-container video { z-index:0 !important; }
+#interaction-panel { max-height: 38dvh; }
+#interaction-buttons .ar-button { grid-column: auto; }
