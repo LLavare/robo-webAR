@@ -611,3 +611,7 @@ button:focus-visible {
     }
 
 }
+
+/* MindAR manages video and canvas sizing for tracking alignment. */
+#ar-container video { pointer-events:none; }
+#ar-container canvas { position:absolute; inset:0; touch-action:none; }

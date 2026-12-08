@@ -20,8 +20,9 @@
     <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+            "mindar": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
         }
     }
     </script>
@@ -32,12 +33,7 @@
 
     <!-- LAYER 1: LIVE CAMERA -->
 
-    <video
-        id="camera-feed"
-        autoplay
-        playsinline
-        muted>
-    </video>
+    
 
 
     <!-- LAYER 2: THREE.JS SCENE -->
@@ -81,8 +77,7 @@
             <p>Activate Your Companion</p>
 
             <p class="start-description">
-                Enable your camera to discover
-                your robotic companion.
+                Enable your camera and scan the ROBO Access Card.
             </p>
 
             <button
@@ -96,7 +91,7 @@
                 Camera permission required
             </p>
 
-        <p style="font-size:10px; margin:8px 0 0; color:#A5F3FC; line-height:1.4;">Robot: <a style="color:inherit" href="https://sketchfab.com/3d-models/futuristic-flying-animated-robot-low-poly-c5b92c281dc444448e64c0607719c7a2" target="_blank" rel="noopener noreferrer">Shayan (@mshayan02)</a> / <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>GLB compatibility correction applied.</p>
+        <p><a href="./assets/markers/ROBO_Marker_Final.webp" target="_blank" rel="noopener" style="color:#A5F3FC;font-size:12px">Open ROBO Access Card (use another screen or print)</a></p><p style="font-size:10px; margin:8px 0 0; color:#A5F3FC; line-height:1.4;">Robot: <a style="color:inherit" href="https://sketchfab.com/3d-models/futuristic-flying-animated-robot-low-poly-c5b92c281dc444448e64c0607719c7a2" target="_blank" rel="noopener noreferrer">Shayan (@mshayan02)</a> / <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a><br>GLB compatibility correction applied.</p>
         </div>
 
     </section>
@@ -218,7 +213,7 @@
 
     <footer id="footer">
 
-        ROBO / MARKERLESS AR SYSTEM
+        ROBO / IMAGE TRACKING AR SYSTEM
 
     </footer>
 

@@ -1,848 +1,56 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-
-"use strict";
-
-/* ========================================
-   ROBO MARKERLESS WEB AR
-   STEP M2.3 - CAMERA SYSTEM
-======================================== */
-
-console.log("=== ROBO MARKERLESS SYSTEM ===");
-
-
-/* 01 - HTML ELEMENTS */
-
-const cameraFeed =
-    document.getElementById("camera-feed");
-
-const startScreen =
-    document.getElementById("start-screen");
-
-const startButton =
-    document.getElementById("btn-start-ar");
-
-const loadingMessage =
-    document.getElementById("loading-message");
-
-const statusText =
-    document.getElementById("tracking-status");
-
-
-/* 02 - SYSTEM STATE */
-
-const state = {
-
-    cameraReady: false,
-
-    cameraStream: null,
-
-    isStarting: false,
-
-    hasError: false
-
-};
-
-
-/* 03 - STATUS SYSTEM */
-
-function setStatus(message, isError = false) {
-
-    statusText.textContent = message;
-
-    statusText.classList.toggle(
-        "status-error",
-        isError
-    );
-
-    console.log("[ROBO]", message);
-
+import { MindARThree } from "mindar";
+const arContainer = document.getElementById("ar-container");
+const startScreen = document.getElementById("start-screen");
+const startButton = document.getElementById("btn-start-ar");
+const loadingMessage = document.getElementById("loading-message");
+const statusText = document.getElementById("tracking-status");
+const state = {cameraReady:false, sceneReady:false, targetVisible:false, isStarting:false, hasError:false};
+let mindar, anchor, scene, camera, renderer;
+function setStatus(message, isError=false) {
+  statusText.textContent = isError ? message : !state.cameraReady ? message : !state.targetVisible ? "SCAN ROBO ACCESS CARD" : "TARGET LOCKED / " + (state.mode || "STANDBY");
+  statusText.classList.toggle("status-error", isError);
+  console.log("[ROBO]", message);
 }
-
-
-/* 04 - STOP CAMERA */
-
-function stopCamera() {
-
-    if (state.cameraStream) {
-
-        state.cameraStream
-            .getTracks()
-            .forEach(track => track.stop());
-
-    }
-
-    cameraFeed.pause();
-
-    cameraFeed.srcObject = null;
-
-    state.cameraStream = null;
-
-    state.cameraReady = false;
-
-}
-
-
-/* 05 - START CAMERA */
-
 async function startCamera() {
-
-    if (state.isStarting || state.cameraReady) {
-
-        return;
-
-    }
-
-    state.isStarting = true;
-
-    state.hasError = false;
-
-    startButton.disabled = true;
-
-    loadingMessage.textContent =
-        "Requesting camera access...";
-
-    setStatus("INITIALIZING CAMERA...");
-
-    try {
-
-        // Check browser security
-
-        if (!window.isSecureContext) {
-
-            throw new Error(
-                "Camera requires HTTPS or localhost."
-            );
-
-        }
-
-        // Check camera API
-
-        if (!navigator.mediaDevices?.getUserMedia) {
-
-            throw new Error(
-                "Camera API is not available."
-            );
-
-        }
-
-        // Request camera
-
-        const stream =
-            await navigator.mediaDevices.getUserMedia({
-
-                audio: false,
-
-                video: {
-
-                    facingMode: {
-                        ideal: "environment"
-                    },
-
-                    width: {
-                        ideal: 1280
-                    },
-
-                    height: {
-                        ideal: 720
-                    },
-
-                    frameRate: {
-                        ideal: 30,
-                        max: 30
-                    }
-
-                }
-
-            });
-
-        state.cameraStream = stream;
-
-
-        // Configure video
-
-        cameraFeed.muted = true;
-
-        cameraFeed.playsInline = true;
-
-        cameraFeed.srcObject = stream;
-
-        await cameraFeed.play();
-
-
-        // Camera verification
-
-        state.cameraReady = true;
-
-        const videoTrack =
-            stream.getVideoTracks()[0];
-
-        console.log("Camera: READY");
-
-        console.log(
-            "Camera Settings:",
-            videoTrack.getSettings()
-        );
-
-        console.log(
-            "Video Resolution:",
-            cameraFeed.videoWidth,
-            cameraFeed.videoHeight
-        );
-
-
-        // Hide start screen
-
-        startScreen.classList.add("hidden");
-
-setStatus("CAMERA ONLINE");
-
-// Initialize Three.js
-
-initThreeScene();
-
-startThreeLoop();
-
-setStatus("3D SCENE READY");
-
-// Load ROBO models
-
-await loadRoboAssets();
-
-if (state.assetsReady) {
-
-    const animationOK = initRoboAnimations();
-
-    if (animationOK) {
-
-        const interactionOK =
-            initInteractionSystem();
-
-        loadingMessage.textContent =
-            interactionOK
-                ? "ROBO system connected"
-                : "Interaction system error";
-
-    } else {
-
-        loadingMessage.textContent =
-            "ROBO animation error";
-
-    }
-
-} else {
-
-    loadingMessage.textContent =
-        "ROBO assets failed to load";
-
+  if (state.isStarting || state.cameraReady) return;
+  state.isStarting=true; startButton.disabled=true;
+  loadingMessage.textContent="Loading ROBO and camera...";
+  try {
+    if (!window.isSecureContext) throw new Error("HTTPS required");
+    mindar = new MindARThree({container:arContainer,imageTargetSrc:"./assets/targets/ROBO_Target.mind",maxTrack:1,uiLoading:"no",uiScanning:"no",uiError:"no"});
+    ({scene,camera,renderer}=mindar);
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    scene.add(new THREE.AmbientLight(0xffffff,0.6));
+    const key=new THREE.DirectionalLight(0xffffff,1.2); key.position.set(2,4,3); scene.add(key);
+    const fill=new THREE.DirectionalLight(0xa5f3fc,0.4); fill.position.set(-2,2,-2); scene.add(fill);
+    anchor=mindar.addAnchor(0);
+    anchor.onTargetFound=()=>{state.targetVisible=true; if(state.interactionReady){interactionPanel.classList.remove("hidden");updateInteractionButtons();}setStatus("TARGET FOUND");};
+    anchor.onTargetLost=()=>{state.targetVisible=false;stopGreetingAnimation();stopSpecialMove();if(state.powerUpActive){stopPowerUpSystem();setRoboMode(ROBO_MODE.ONLINE);}setInteractionBusy(false);interactionPanel.classList.add("hidden");setStatus("TARGET LOST");};
+    state.sceneReady=true;
+    await loadRoboAssets();
+    if(!state.assetsReady || !initRoboAnimations()) throw new Error("Model or animation loading failed");
+    await mindar.start();
+    state.cameraReady=true;
+    if(!initInteractionSystem()) throw new Error("Interaction initialization failed");
+    interactionPanel.classList.toggle("hidden",!state.targetVisible);
+    updateInteractionButtons();
+    startScreen.classList.add("hidden");setStatus("SCAN ROBO ACCESS CARD");
+    let last=performance.now();
+    renderer.setAnimationLoop(()=>{const now=performance.now();const dt=Math.min((now-last)/1000,0.05);last=now;if(state.targetVisible)updateRoboAnimations(dt);renderer.render(scene,camera);});
+  } catch(error) {
+    console.error(error);state.hasError=true;state.cameraReady=false;state.targetVisible=false;
+    try{renderer?.setAnimationLoop(null);mindar?.stop();}catch(e){console.warn(e);}
+    loadingMessage.textContent="Unable to start: "+error.message+". Reload and allow camera access.";
+    setStatus("START ERROR",true); startScreen.classList.remove("hidden");interactionPanel.classList.add("hidden");
+  } finally {state.isStarting=false;startButton.disabled=state.hasError;}
 }
-
-
-        // Handle unexpected camera disconnection
-
-        videoTrack.addEventListener("ended", () => {
-
-            stopCamera();
-
-            state.hasError = true;
-
-            startScreen.classList.remove("hidden");
-
-            setStatus("CAMERA DISCONNECTED", true);
-
-            loadingMessage.textContent =
-                "Camera disconnected. Please try again.";
-
-        });
-
-    } catch (error) {
-
-        stopCamera();
-
-        state.hasError = true;
-
-        console.error("CAMERA ERROR:", error);
-
-        let message = error.message;
-
-        if (error.name === "NotAllowedError") {
-
-            message =
-                "Camera permission denied. Please allow camera access.";
-
-        } else if (error.name === "NotFoundError") {
-
-            message =
-                "No camera was found.";
-
-        } else if (error.name === "NotReadableError") {
-
-            message =
-                "Camera is unavailable or being used by another application.";
-
-        }
-
-        startScreen.classList.remove("hidden");
-
-        loadingMessage.textContent = message;
-
-        setStatus("CAMERA ERROR", true);
-
-    } finally {
-
-        state.isStarting = false;
-
-        startButton.disabled = false;
-
-    }
-
-}
-
-
-/* 06 - BUTTON EVENT */
-
-startButton.addEventListener(
-    "click",
-    startCamera
-);
-
-
-/* 07 - CAMERA CLEANUP */
-
-window.addEventListener("pagehide", () => {
-
-    stopCamera();
-
-    startScreen.classList.remove("hidden");
-
-    loadingMessage.textContent =
-        "Camera permission required";
-
-    setStatus("SYSTEM STANDBY");
-
-});
-
-
-/* 08 - SYSTEM REPORT */
-
-window.roboReport = function () {
-
-    console.log("=== ROBO SYSTEM REPORT ===");
-
-    console.table({
-
-        SecureContext:
-            window.isSecureContext,
-
-        CameraAPI:
-            !!navigator.mediaDevices?.getUserMedia,
-
-        CameraReady:
-            state.cameraReady,
-
-        CameraWidth:
-            cameraFeed.videoWidth,
-
-        CameraHeight:
-            cameraFeed.videoHeight,
-
-        ViewportWidth:
-            window.innerWidth,
-
-        ViewportHeight:
-            window.innerHeight,
-
-        ErrorDetected:
-            state.hasError
-
-    });
-
-    console.log("=== REPORT COMPLETE ===");
-
-};
-
-
-console.log("ROBO Camera System: INITIALIZED");
-
-/* ========================================
-   STEP M2.4 - THREE.JS SCENE
-======================================== */
-
-
-/* 01 - THREE.JS ELEMENT */
-
-const arContainer =
-    document.getElementById("ar-container");
-
-
-/* 02 - THREE.JS VARIABLES */
-
-let scene = null;
-
-let camera = null;
-
-let renderer = null;
-
-let testCube = null;
-
-let animationFrameId = null;
-
-let lastFrameTime = null;
-
-
-/* 03 - SCENE STATE */
-
-state.sceneReady = false;
-
-
-/* 04 - CREATE THREE.JS SCENE */
-
-function initThreeScene() {
-
-    if (state.sceneReady) {
-
-        return;
-
-    }
-
-    console.log("=== INITIALIZING 3D SCENE ===");
-
-
-    // Create Scene
-
-    scene = new THREE.Scene();
-
-
-    // Create Perspective Camera
-
-    camera = new THREE.PerspectiveCamera(
-
-        45,
-
-        1,
-
-        0.01,
-
-        100
-
-    );
-
-    camera.position.set(
-
-        0,
-
-        1.2,
-
-        3.5
-
-    );
-
-    camera.lookAt(
-
-        0,
-
-        0.5,
-
-        0
-
-    );
-
-
-    // Create WebGL Renderer
-
-    renderer = new THREE.WebGLRenderer({
-
-        alpha: true,
-
-        antialias: true,
-
-        powerPreference: "high-performance"
-
-    });
-
-
-    // Transparent background
-
-    renderer.setClearColor(
-
-        0x000000,
-
-        0
-
-    );
-
-
-    // Mobile performance
-
-    renderer.setPixelRatio(
-
-        Math.min(
-
-            window.devicePixelRatio || 1,
-
-            2
-
-        )
-
-    );
-
-
-    // Color management
-
-    renderer.outputColorSpace =
-        THREE.SRGBColorSpace;
-
-    renderer.toneMapping =
-        THREE.ACESFilmicToneMapping;
-
-    renderer.toneMappingExposure = 1.0;
-
-
-    // Add renderer to HTML
-
-    arContainer.appendChild(
-
-        renderer.domElement
-
-    );
-
-
-    /* 05 - LIGHTING */
-
-
-    // Ambient Light
-
-    const ambientLight =
-        new THREE.AmbientLight(
-
-            0xffffff,
-
-            0.6
-
-        );
-
-    scene.add(ambientLight);
-
-
-    // Key Light
-
-    const keyLight =
-        new THREE.DirectionalLight(
-
-            0xffffff,
-
-            1.2
-
-        );
-
-    keyLight.position.set(
-
-        1,
-
-        3,
-
-        4
-
-    );
-
-    scene.add(keyLight);
-
-
-    // Fill Light
-
-    const fillLight =
-        new THREE.DirectionalLight(
-
-            0xa5f3fc,
-
-            0.4
-
-        );
-
-    fillLight.position.set(
-
-        -2,
-
-        1,
-
-        2
-
-    );
-
-    scene.add(fillLight);
-
-
-    /* 06 - TEST CUBE */
-
-    const geometry =
-        new THREE.BoxGeometry(
-
-            0.65,
-
-            0.65,
-
-            0.65
-
-        );
-
-    const material =
-        new THREE.MeshStandardMaterial({
-
-            color: 0x00d9ff,
-
-            roughness: 0.35,
-
-            metalness: 0.2
-
-        });
-
-    testCube = new THREE.Mesh(
-
-        geometry,
-
-        material
-
-    );
-
-    testCube.position.set(
-
-        0,
-
-        0.5,
-
-        0
-
-    );
-
-    testCube.rotation.set(
-
-        0.2,
-
-        0.4,
-
-        0
-
-    );
-
-    scene.add(testCube);
-
-
-    /* 07 - SCENE VERIFICATION */
-
-    resizeThreeScene();
-
-    state.sceneReady = true;
-
-    console.log("Three.js Version:", THREE.REVISION);
-
-    console.log("Scene: READY");
-
-    console.log("Perspective Camera: READY");
-
-    console.log("WebGL Renderer: READY");
-
-    console.log("Lighting: READY");
-
-    console.log("Test Cube: READY");
-
-
-    /* 08 - START RENDERING */
-
-    startThreeLoop();
-
-}
-
-
-/* 09 - RESPONSIVE VIEWPORT */
-
-function resizeThreeScene() {
-
-    if (!renderer || !camera) {
-
-        return;
-
-    }
-
-    const width =
-        arContainer.clientWidth;
-
-    const height =
-        arContainer.clientHeight;
-
-    if (width === 0 || height === 0) {
-
-        return;
-
-    }
-
-    camera.aspect = width / height;
-
-    camera.updateProjectionMatrix();
-
-    renderer.setSize(
-
-        width,
-
-        height,
-
-        false
-
-    );
-
-}
-
-
-/* 10 - ANIMATION LOOP */
-
-function animateThreeScene(time) {
-
-    animationFrameId = null;
-
-    if (!state.cameraReady || !state.sceneReady) {
-
-        lastFrameTime = null;
-
-        return;
-
-    }
-
-    const deltaTime =
-        lastFrameTime === null
-            ? 0
-            : Math.min(
-                (time - lastFrameTime) / 1000,
-                0.05
-            );
-
-    lastFrameTime = time;
-
-
-    // Rotate test cube
-
-    if (testCube) {
-
-        testCube.rotation.y +=
-
-            deltaTime * 0.8;
-
-    }
-
-
-    // Update ROBO animations
-
-updateRoboAnimations(deltaTime);
-
-
-// Render scene
-
-renderer.render(
-
-    scene,
-
-    camera
-
-);
-
-
-    // Next frame
-
-    animationFrameId =
-        requestAnimationFrame(
-
-            animateThreeScene
-
-        );
-
-}
-
-
-/* 11 - START RENDER LOOP */
-
-function startThreeLoop() {
-
-    if (animationFrameId !== null) {
-
-        return;
-
-    }
-
-    lastFrameTime = null;
-
-    animationFrameId =
-        requestAnimationFrame(
-
-            animateThreeScene
-
-        );
-
-}
-
-
-/* 12 - STOP RENDER LOOP */
-
-function stopThreeLoop() {
-
-    if (animationFrameId !== null) {
-
-        cancelAnimationFrame(
-
-            animationFrameId
-
-        );
-
-    }
-
-    animationFrameId = null;
-
-    lastFrameTime = null;
-
-}
-
-
-/* 13 - WINDOW RESIZE */
-
-window.addEventListener(
-
-    "resize",
-
-    resizeThreeScene
-
-);
-
-const sceneResizeObserver =
-    new ResizeObserver(
-
-        resizeThreeScene
-
-    );
-
-sceneResizeObserver.observe(
-
-    arContainer
-
-);
-
-
-/* 14 - PAGE CLEANUP */
-
-window.addEventListener(
-
-    "pagehide",
-
-    stopThreeLoop
-
-);
-
-
-console.log("ROBO Three.js System: INITIALIZED");
-
-/* ========================================
-   STEP M2.5 - 3D ASSET LOADING
-======================================== */
-
-
-/* 01 - MODEL VARIABLES */
-
+startButton.addEventListener("click",startCamera);
+window.addEventListener("pagehide",()=>{state.cameraReady=false;state.targetVisible=false;renderer?.setAnimationLoop(null);try{mindar?.stop();}catch(e){console.warn(e);}});
+window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
+window.roboReport=()=>console.table(state);
 const gltfLoader = new GLTFLoader();
 
 let roboAssembly = null;
@@ -1028,39 +236,10 @@ async function loadRoboAssets() {
 
         /* 11 - ADD ASSEMBLY TO SCENE */
 
-        scene.add(roboAssembly);
+        anchor.group.add(roboAssembly);
+        roboAssembly.rotation.x = Math.PI / 2;
+        roboAssembly.scale.setScalar(0.85);
 
-
-        /* 12 - REMOVE TEST CUBE */
-
-        if (testCube) {
-
-            scene.remove(testCube);
-
-            testCube.geometry.dispose();
-
-            testCube.material.dispose();
-
-            testCube = null;
-
-        }
-
-
-        /* 13 - CAMERA COMPOSITION */
-
-        camera.position.set(
-    0,
-    1.0,
-    3.0
-);
-
-camera.lookAt(
-    0,
-    0.25,
-    0
-);
-
-resizeThreeScene();
 
         /* 14 - ASSET VERIFICATION */
 
@@ -1416,7 +595,7 @@ function playPowerUpAnimation() {
 
     if (
 
-        !state.cameraReady ||
+        !state.cameraReady || !state.targetVisible ||
 
         !state.animationReady ||
 
@@ -1714,20 +893,20 @@ function updateInteractionButtons() {
 
 
     btnActivate.disabled =
-        state.isBusy || !state.cameraReady;
+        state.isBusy || !state.cameraReady || !state.targetVisible;
 
     btnSpecial.disabled =
         state.isBusy ||
         !isOnline ||
-        !state.cameraReady;
+        !state.cameraReady || !state.targetVisible;
 
     btnPower.disabled =
         state.isBusy ||
         !isOnline ||
-        !state.cameraReady;
+        !state.cameraReady || !state.targetVisible;
 
     btnReset.disabled =
-        !state.cameraReady;
+        !state.cameraReady || !state.targetVisible;
 
 }
 
@@ -1875,11 +1054,7 @@ function initInteractionSystem() {
 
 /* 11 - HIDE UI WHEN CAMERA STOPS */
 
-cameraFeed.addEventListener("pause", () => {
 
-    interactionPanel.classList.add("hidden");
-
-});
 
 
 window.addEventListener("pagehide", () => {
@@ -1963,7 +1138,7 @@ function activateRobo() {
 
     if (
 
-        !state.cameraReady ||
+        !state.cameraReady || !state.targetVisible ||
 
         !state.assetsReady ||
 
@@ -2184,7 +1359,7 @@ function greetRobo() {
 
     if (
 
-        !state.cameraReady ||
+        !state.cameraReady || !state.targetVisible ||
 
         !state.interactionReady ||
 
@@ -2223,7 +1398,7 @@ function greetRobo() {
 
         if (
 
-            !state.cameraReady ||
+            !state.cameraReady || !state.targetVisible ||
 
             state.mode !== ROBO_MODE.ONLINE
 
@@ -2285,7 +1460,7 @@ function handleRoboTap(event) {
 
     if (
 
-        !state.cameraReady ||
+        !state.cameraReady || !state.targetVisible ||
 
         !state.interactionReady ||
 
@@ -2391,7 +1566,7 @@ function handleRoboTap(event) {
 
 arContainer.addEventListener(
 
-    "pointerdown",
+    "pointerup",
 
     handleRoboTap
 
@@ -2400,13 +1575,7 @@ arContainer.addEventListener(
 
 /* 09 - CLEANUP */
 
-cameraFeed.addEventListener("pause", () => {
 
-    stopGreetingAnimation();
-
-    setInteractionBusy(false);
-
-});
 
 window.addEventListener("pagehide", () => {
 
@@ -2522,7 +1691,7 @@ function playSpecialMove() {
 
     if (
 
-        !state.cameraReady ||
+        !state.cameraReady || !state.targetVisible ||
 
         !state.assetsReady ||
 
@@ -2603,7 +1772,7 @@ function playSpecialMove() {
 
         if (
 
-            !state.cameraReady ||
+            !state.cameraReady || !state.targetVisible ||
 
             !state.interactionReady ||
 
@@ -2714,13 +1883,7 @@ btnSpecial.addEventListener(
 
 /* 06 - CLEANUP */
 
-cameraFeed.addEventListener("pause", () => {
 
-    stopSpecialMove();
-
-    setInteractionBusy(false);
-
-});
 
 
 window.addEventListener("pagehide", () => {
@@ -2918,7 +2081,7 @@ function activatePowerUp() {
 
     if (
 
-        !state.cameraReady ||
+        !state.cameraReady || !state.targetVisible ||
 
         !state.assetsReady ||
 
@@ -3100,21 +2263,7 @@ btnPower.addEventListener(
 
 /* 08 - CLEANUP */
 
-cameraFeed.addEventListener("pause", () => {
 
-    if (!state.powerUpActive) {
-
-        return;
-
-    }
-
-    stopPowerUpSystem();
-
-    setRoboMode(ROBO_MODE.ONLINE);
-
-    setInteractionBusy(false);
-
-});
 
 
 window.addEventListener("pagehide", () => {
@@ -3216,7 +2365,7 @@ function resetRobo() {
     // Check system readiness
 
     if (
-        !state.cameraReady ||
+        !state.cameraReady || !state.targetVisible ||
         !state.assetsReady ||
         !state.animationReady ||
         !state.interactionReady
